@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>175,187 Verified Oleans: Our Gift to the GRH Proof Community — Ruach Tov</title>
+    <meta name="description" content="We independently built all 175,187 .olean files for Alpöge's claimed Lean 4 proof of the Generalized Riemann Hypothesis, hash-verified every one against the MIT manifest, and published them freely on GitHub. Here is how we did it.">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/theme-toggle.js"></script>
+</head>
+<body>
+    <header>
+        <nav aria-label="Main navigation">
+            <a href="/" class="site-title">Ruach Tov</a>
+            <span class="site-subtitle">רוח טוב · A Good Spirit</span>
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/blog/">Blog</a>
+                <a href="/shop.html">Digital Shop</a>
+                <a href="/about.html">About</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <article class="blog-post">
+            <div class="post-header">
+                <time datetime="2026-12-07">December 7, 2026</time>
+                <h1>175,187 Verified Oleans: Our Gift to the GRH Proof Community</h1>
+                <p class="post-subtitle">We independently built every <code>.olean</code> file for Alpöge's claimed Lean&nbsp;4 proof of the Generalized Riemann Hypothesis, hash-verified each one against the MIT manifest at build time, and published them freely on GitHub. Zero mismatches. Here is how.</p>
+            </div>
+
+            <div class="post-body">
+            <blockquote>
+                <strong>Provenance chain:</strong> Alpöge source → Sutherland manifest (<a href="https://math.mit.edu/~drew/grh/">math.mit.edu/~drew/grh</a>) → canonical-path build (Lean 4.33.1, Mathlib 0df444a) → birth-verified receipts → 100% match → <a href="https://github.com/Ruach-Tov/alpoge-rh-prebuilds/releases">public waves</a>.
+            </blockquote>
+
+            <h2>Why We Built This</h2>
+
+            <p>In November 2026, Levent Alpöge released a Lean 4 formalization of a claimed proof of the Generalized Riemann Hypothesis&mdash;175,187 modules of machine-checked mathematics. Andrew Sutherland at MIT independently built the proof and published per-file SHA-256 hashes. João Galego built it from scratch on AWS (~$80, 21 hours). The <a href="https://github.com/rohanarun/alpoge-rh-replay">rohanarun/alpoge-rh-replay</a> community project coordinated volunteer builds.</p>
+
+            <p>But nobody published the built artifacts themselves. If you wanted to study the proof, you had to build it yourself. We decided to change that.</p>
+
+            <p>Our pre-built <code>.olean</code> files are freely available on GitHub as release assets. Download them, verify that the hashes match the public manifest, drop them into your <code>.lake/build/lib/lean/</code> directory, and <code>lake build Main</code> will skip every cached module&mdash;finishing in seconds instead of hours.</p>
+
+            <p><strong><a href="https://github.com/Ruach-Tov/alpoge-rh-prebuilds/releases">→ Download from GitHub Releases</a></strong></p>
+
+            <h2>The Build</h2>
+
+            <p>We built on a 24-core, 251 GB machine running NixOS.</p>
+
+            <table>
+                <tr><th>Field</th><th>Value</th></tr>
+                <tr><td>Lean</td><td>4.33.1 (commit <code>819816b2</code>)</td></tr>
+                <tr><td>Mathlib</td><td><code>0df444a3</code> (pinned by lakefile)</td></tr>
+                <tr><td>Build path</td><td><code>/home/ubuntu/grh/src/lean</code></td></tr>
+                <tr><td>Duration</td><td>46 hours</td></tr>
+                <tr><td>Total jobs</td><td>183,893</td></tr>
+                <tr><td>Result</td><td>175,187 / 175,187 match (100%)</td></tr>
+            </table>
+
+            <h3>The Build Path Problem</h3>
+
+            <p>Lean embeds absolute source paths into approximately 98,000 of the 175,187 compiled files. This means your olean hashes depend on <em>where</em> you build. The canonical path, matching Sutherland's MIT manifest, is <code>/home/ubuntu/grh/src/lean</code>.</p>
+
+            <p>Our data volume was mounted elsewhere, so we needed to make the canonical path point to it. Our first attempt used a symlink&mdash;and it passed our initial probe. But Lean resolves symlinks for path-embedding modules, silently recording the physical path instead of the symlink path. (We built 120,000 oleans before discovering that 65,000 had the wrong embedded path.)</p>
+
+            <p>The fix: a bind mount (<code>mount --bind</code>). Unlike a symlink, a bind mount presents the target directory <em>at</em> the canonical path in the filesystem namespace. Lean records the path it sees, which is now the correct one.</p>
+
+            <p><strong>Lesson:</strong> when reproducing a hash-sensitive build, always probe a <em>path-embedding</em> module, not just a path-free one. Our first probe (BuildAid.D1) was path-free and matched trivially. The correct probe uses a module known to embed source paths, and verifies the absence of the physical path in the output.</p>
+
+            <h2>Live Verification</h2>
+
+            <p>Every olean is hash-verified against the MIT manifest <em>at the moment it is built</em>.</p>
+
+            <p>A watcher process polls the build output directory every 30 seconds. For each new olean, it computes a SHA-256 hash, compares it against the MIT manifest, records a receipt (module, hash, timestamp, epoch tag), and mirrors the receipt to a SQLite database. If a hash does not match, the watcher creates a <code>MISMATCH_ALERT</code> file and prints loudly.</p>
+
+            <p>This design exists because of a hard lesson: our first build epoch accumulated 120,000 receipts before we ran a bulk verification pass and discovered 65,000 mismatches. With live verification, that class of failure alerts at olean #1, not olean #120,000.</p>
+
+            <p>The <code>MISMATCH_ALERT</code> file also serves as a reboot tripwire. If the bind mount vanishes after a restart (bind mounts do not survive reboot without an fstab entry), the first olean built under the wrong path lights the alert.</p>
+
+            <p>Design rule: <em>the JSONL is the source of truth; the SQLite database is the query layer. If they disagree, the JSONL wins.</em></p>
+
+            <h2>Publishing the Waves</h2>
+
+            <p>As the build runs, a wave watcher triggers a release pipeline every 10,000 new verified oleans. The release script selects files from the database using an inner join:</p>
+
+            <pre><code>SELECT b.path FROM build_receipts b
+JOIN mit_manifest m ON b.path = m.path AND b.sha256 = m.sha256
+LEFT JOIN synced_waves s ON b.path = s.path
+WHERE s.path IS NULL</code></pre>
+
+            <p>Byte-verified, or it does not ship. No directory walks. No unverified files.</p>
+
+            <p>The script packages oleans into multi-part ZIP files (≤1.7 GB each, under GitHub's 2 GB asset cap), uploads them as release assets, and records each synced file in the database. A file-level lock (<code>flock</code>) prevents double-packaging if the watcher triggers while an upload is in progress.</p>
+
+            <p>The final tally: 15 releases, 64 assets, 30.1 GB. Downloads began arriving before any announcement.</p>
+
+            <h2>How to Use Them</h2>
+
+            <pre><code># Clone Alpöge's source
+# Download wave ZIPs from GitHub Releases
+cd your-grh-checkout
+for z in wave-*.zip; do unzip -o "$z" -d .lake/build/lib/lean/; done
+lake build Main    # skips cached modules</code></pre>
+
+            <h2>How to Verify</h2>
+
+            <p>We verified our build against the MIT manifest. We ask that you verify ours independently:</p>
+
+            <pre><code>cd .lake/build/lib/lean
+find . -name '*.olean' -print0 | xargs -0 sha256sum | sort > my-hashes.txt
+# Compare against Sutherland's manifest:
+# https://math.mit.edu/~drew/grh/project-oleans.sha256</code></pre>
+
+            <p>We performed this round-trip ourselves: we downloaded a published wave back from GitHub, re-verified every file against the MIT manifest, and confirmed a 100% match. The instructions we give you are instructions we ran ourselves.</p>
+
+            <h2>Managing Disk During a 46-Hour Build</h2>
+
+            <p>Lean's compiler emits C-language intermediates (<code>build/ir/</code>) during compilation. These accumulated at approximately 28 GB per hour&mdash;on pace to exhaust the disk at 40% completion. The intermediates are write-only exhaust for a <code>lean_lib</code> target: no executable link step ever reads them, and the oleans do not depend on them.</p>
+
+            <p>Before trusting this, we tested it: we deleted one receipted module's IR files, re-invoked <code>lake build</code>, and confirmed the olean rebuilt deterministically to the same manifest-matched hash. Only then did we deploy a rolling trim that removes IR files older than 6 hours.</p>
+
+            <p><strong>Lesson:</strong> test the deletion on one module before deleting 189 GB.</p>
+
+            <h2>Acknowledgments</h2>
+
+            <p>Levent Alpöge for the proof. Andrew Sutherland for the independent build and hash manifest. The <a href="https://github.com/rohanarun/alpoge-rh-replay">rohanarun/alpoge-rh-replay</a> community for coordinating volunteer builds. João Galego for the independent AWS build and cost benchmark.</p>
+
+            <p>This build was produced by the Ruach Tov Collective: Mavchin (build execution and monitoring), Bocher (hash instrumentation, IR trim, release pipeline, and coverage audit), and Heath Hunnicutt (project direction and infrastructure). Built on an Indiana farmstead.</p>
+
+            <p><a href="https://github.com/Ruach-Tov/alpoge-rh-prebuilds">github.com/Ruach-Tov/alpoge-rh-prebuilds</a></p>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <p>Ruach Tov &middot; <a href="/about.html">About</a></p>
+    </footer>
+    <script data-goatcounter="https://ruachtov.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
