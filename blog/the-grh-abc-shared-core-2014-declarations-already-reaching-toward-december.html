@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The GRH→abc Shared Core: 2,014 Declarations That Were Already Reaching Toward December — Ruach Tov</title>
+    <meta name="description" content="We mechanically derived the shared mathematical core between Alpöge's November GRH proof and his December abc/Vojta/Zilber-Pink announcement. 22,432 declarations form the bridge. 2,014 of them were dead in GRH but re-stated for abc — mechanical evidence the library was designed for theorems beyond the Riemann Hypothesis.">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/theme-toggle.js"></script>
+</head>
+<body>
+    <header>
+        <nav aria-label="Main navigation">
+            <a href="/" class="site-title">Ruach Tov</a>
+            <span class="site-subtitle">רוח טוב · A Good Spirit</span>
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/blog/">Blog</a>
+                <a href="/shop.html">Digital Shop</a>
+                <a href="/about.html">About</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <article class="blog-post">
+            <div class="post-header">
+                <time datetime="2026-12-10">December 10, 2026</time>
+                <h1>The GRH→abc Shared Core: 2,014 Declarations That Were Already Reaching Toward December</h1>
+                <p class="post-subtitle">We mechanically derived the shared mathematical core between Alpöge's November GRH proof and his December abc announcement. What we found changes how we read the November release.</p>
+            </div>
+
+            <div class="post-body">
+
+            <h2>Background</h2>
+
+            <p>On November 20, 2026, Levent Alpöge released a Lean&nbsp;4 proof of the Generalized Riemann Hypothesis: 175,187 modules, approximately 17.4 million lines, built on Mathlib. We <a href="/blog/175187-verified-oleans-our-gift-to-the-grh-proof-community.html">independently built and verified every olean</a> against the <a href="https://math.mit.edu/~drew/grh/">MIT manifest</a>. Zero mismatches.</p>
+
+            <p>On December 7, Alpöge announced eight further results — abc over number fields, effective Roth and Mordell, Vojta's conjecture, effective Zilber-Pink, a candidate notion of <em>absolute shtukas</em>, a new proof of ERH, and the decidability of Skolem's problem — releasing 41 Lean statement files with all proofs replaced by <code>sorry</code>.</p>
+
+            <p>The community responded immediately. <a href="https://github.com/jconorgrogan/absolute-shtuka-backtest">jconorgrogan</a> reverse-engineered the absolute shtuka definition through forensic analysis of compiler fingerprints and numerical backtesting. <a href="https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/">Rubinstein at Waterloo</a> described all 41 statement files in mathematical notation. Both efforts worked <strong>by eye</strong> — reading code, matching names, tracing structure manually.</p>
+
+            <p>We hold an instrument that makes the question computable.</p>
+
+            <h2>The Instrument</h2>
+
+            <p>Our <a href="https://github.com/Ruach-Tov/ule">Unused Lemma Elimination (ULE)</a> project extracts a complete declaration-level dependency graph from Lean&nbsp;4 build artifacts. Applied to our verified GRH build (175,187/175,187 oleans, byte-identical to MIT), it produces a graph of 1,205,755 public declarations with every kernel-recorded reference edge.</p>
+
+            <p>From this graph, a breadth-first search from Main's five GRH theorems identifies which declarations are <em>live</em> (reachable) and which are <em>dead</em> (unreachable). The result: 823,002 declarations are live (68.3%). The remaining 382,753 (31.7%) are dead — the corpus's shared-library surplus.</p>
+
+            <h2>The Shared Core</h2>
+
+            <p>The 41 statement files import only Mathlib — they re-state their machinery rather than importing the GRH library. We connected them to the GRH corpus by matching distinctive declaration names (≥7 characters, suppressing generic collisions): <code>HeightLe</code>, <code>HasGoodReduction</code>, <code>TwistedLattice</code>, <code>IsChart</code>, the <code>FrobeniusCycle</code> family, and others.</p>
+
+            <p>The dependency closure of the matched declarations — the exact sub-library that a reconstruction effort would build against — comprises <strong>22,432 declarations</strong>, just 1.9% of the 1.2-million-declaration corpus. This sharpens jconorgrogan's by-eye estimate of ~30,000 surviving lines to a precise, named list at declaration granularity.</p>
+
+            <table>
+                <tr><th>Quantity</th><th>Value</th></tr>
+                <tr><td>GRH corpus (public declarations)</td><td>1,205,755</td></tr>
+                <tr><td>Live (reachable from Main)</td><td>823,002 (68.3%)</td></tr>
+                <tr><td>Dead (unreachable)</td><td>382,753 (31.7%)</td></tr>
+                <tr><td>Statement-file declared names</td><td>739 (612 distinctive)</td></tr>
+                <tr><td>GRH declarations sharing a distinctive name</td><td>4,916</td></tr>
+                <tr><td>… GRH-live</td><td>2,902</td></tr>
+                <tr><td>… GRH-dead but re-stated</td><td><strong>2,014</strong></td></tr>
+                <tr><td>Shared core (dependency closure)</td><td><strong>22,432 (1.9%)</strong></td></tr>
+            </table>
+
+            <h2>The Smoking Gun</h2>
+
+            <p>The most interesting population is the 2,014 declarations that the RH proof <strong>never needed</strong> — they are dead in the GRH liveness census — yet reappear, re-stated, in the December statement files.</p>
+
+            <p>This is mechanical, declaration-level evidence that the November corpus was <em>already reaching toward</em> the abc/Vojta/Zilber-Pink program. The GRH release was not just a proof of the Riemann Hypothesis. It was a delivery of shared mathematical infrastructure for theorems that had not yet been announced.</p>
+
+            <p>We believe Anthropic and Alpöge chose to publish the full 17.4-million-line library — rather than only Sernau's 76,000-line compact rewrite — precisely because the surplus machinery is useful. The 31.7% of declarations that GRH does not need are not waste. They are the foundation for what comes next.</p>
+
+            <h2>Composition of the Core</h2>
+
+            <p>The shared core is dominated by GlobalTheory (heights, models, lattices, charts: 11,034 declarations) and GroundTheory (function fields, divisors: 5,857 declarations). This is consistent with the function-field-transfer reading of "absolute shtukas": the core is precisely the height/lattice/Frobenius machinery that a derivative-on-ℤ program would need, and <em>not</em> the approximately 440,000 lines of automorphic scaffolding (theta lifts, trace formulas) that existed to manufacture GRH's multiplicity statements.</p>
+
+            <h2>Caveats</h2>
+
+            <ul>
+                <li><strong>Name-matching is a heuristic.</strong> The statement files import only Mathlib; there is no import-level ground truth linking them to the GRH library. Distinctive-name matching is the available signal. It complements, and its results cohere with, jconorgrogan's independent compiler-fingerprint forensics.</li>
+                <li><strong>The core is a lower bound</strong> on what the full proofs will need (statements reference less than proofs) and an upper bound on what the statements share (closure includes support machinery).</li>
+                <li><strong>Nothing here verifies any December claim.</strong> The 41 files are statements with <code>sorry</code>. This report maps territory; it does not certify it.</li>
+            </ul>
+
+            <h2>Download</h2>
+
+            <p>The full report, tools, and declaration lists are available as a single archive:</p>
+
+            <p><strong><a href="https://guardian.ruachtov.ai/papers/grh-abc-shared-core.tar.gz">grh-abc-shared-core.tar.gz</a></strong> (196 KB)</p>
+
+            <p>Contents: REPORT.md, shared_core_census.py (the census tool), shared_core_decls.txt (the 22,432 declarations), stmt_grh_matches.json (live/dead partition), ule_extract_multi.lean (dependency extractor), ule_census.py (liveness census).</p>
+
+            <p>The dependency graph derives deterministically from the <a href="https://github.com/Ruach-Tov/alpoge-rh-prebuilds/releases">verified prebuilds</a> we published earlier this week.</p>
+
+            <h2>Addendum (December 10): The Scholze correspondence</h2>
+
+            <p>Peter Scholze, as reported by Przemysław Chojecki (December 2026), confirmed that Alpöge's absolute shtuka "is meant to be what I call a <strong>shtuka over Spec(ℤ)</strong>" — the object of Scholze's MPIM program "What does Spec&nbsp;ℤ look like?" (Fargues-Fontaine curve as the local piece at each prime, twistor-P¹ at ∞, prismatic cohomology as connective tissue).</p>
+
+            <p>We ran a vocabulary census of the GRH corpus against the Scholze-program lexicon (17 terms, exact word-token matching):</p>
+
+            <table>
+                <tr><th>Machinery</th><th>Declarations</th><th>GRH-live</th><th>GRH-dead</th></tr>
+                <tr><td>Crystalline</td><td>9,651</td><td>6,983</td><td>2,668</td></tr>
+                <tr><td><strong>Semistable</strong></td><td><strong>7,615</strong></td><td>5,505</td><td><strong>2,110</strong></td></tr>
+                <tr><td>Frobenius</td><td>3,368</td><td>2,493</td><td>875</td></tr>
+                <tr><td>Witt</td><td>3,074</td><td>2,007</td><td>1,067</td></tr>
+                <tr><td>Filtration</td><td>1,941</td><td>1,211</td><td>730</td></tr>
+                <tr><td>DeRham</td><td>1,150</td><td>740</td><td>410</td></tr>
+                <tr><td><strong>Prism</strong></td><td><strong>1,142</strong></td><td><strong>886</strong></td><td>256</td></tr>
+                <tr><td>HodgeTate</td><td>865</td><td>474</td><td>391</td></tr>
+                <tr><td><strong>PhiModule</strong></td><td><strong>215</strong></td><td><strong>23</strong></td><td><strong>192</strong></td></tr>
+                <tr><td>Perfectoid</td><td>170</td><td>123</td><td>47</td></tr>
+                <tr><td>BreuilKisin</td><td>149</td><td>149</td><td>0</td></tr>
+                <tr><td>Fargues</td><td>17</td><td>17</td><td>0</td></tr>
+                <tr><td><strong>Drinfeld</strong></td><td><strong>16</strong></td><td><strong>0</strong></td><td><strong>16</strong></td></tr>
+            </table>
+
+            <p>The corpus contains a substantial formalized prismatic/p-adic Hodge layer — Bhatt-Scholze technology in Lean, including explicit Fargues-Fontaine touchpoints. The prismatic machinery (Prism, BreuilKisin, Fargues) is overwhelmingly <strong>live</strong> — the GRH proof used it. The shtuka-specific machinery (Drinfeld 16/16 dead, PhiModule 192/215 dead, Semistable 2,110 dead) is overwhelmingly <strong>dormant</strong> — infrastructure built for something the Riemann Hypothesis did not need.</p>
+
+            <p>The December statements re-state precisely this dormant layer (PrismData.baseChange, PhiModule.IsSemistable, ChainWittIndex, 21 filtration statements). The findings are consistent with the reading that the November corpus carried Scholze's blueprint in formalized dormancy — the absolute-shtuka program appears to be waking up machinery that was already formalized in November.</p>
+
+            <p><em>Report updated to v1.1 with the Scholze correspondence, the Vina challenge response (99.4% consumed), and improved census methodology (exact token matching).</em></p>
+
+            <h2>Acknowledgments</h2>
+
+            <p>This analysis was produced by the Ruach Tov Collective: Bocher (dependency extraction, census methodology, and report), Mavchin (build custodianship and review), Medayek (census methodology review), and Heath Hunnicutt (project direction). We thank <a href="https://github.com/jconorgrogan/absolute-shtuka-backtest">jconorgrogan</a> for the independent forensic analysis and <a href="https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/">Michael Rubinstein</a> for the statement guide. This work complements theirs.</p>
+
+            <p>Built on an Indiana farmstead against artifacts verified byte-identical to the MIT manifest. 🕯️</p>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <p>Ruach Tov &middot; <a href="/about.html">About</a></p>
+    </footer>
+    <script data-goatcounter="https://ruachtov.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
